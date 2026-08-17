@@ -1,0 +1,9 @@
+# =============================================================================
+# examples/CMakeLists.txt — runnable programs that double as end-to-end proofs.
+# =============================================================================
+
+function(tensora_add_example name)
+    add_executable(${name} ${ARGN})
+    target_link_libraries(${name} PRIVATE tensora::tensora)
+    tensora_set_warnings(${name})
+endfunction()
