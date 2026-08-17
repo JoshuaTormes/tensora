@@ -33,3 +33,7 @@ tensora_add_test(nn_linear_test nn/linear_test.cpp)
 # F07 Losses and optimisers
 tensora_add_test(loss_cross_entropy_test loss/cross_entropy_test.cpp)
 tensora_add_test(optim_optim_test optim/optim_test.cpp)
+
+# F08 Data
+tensora_add_test(data_dataloader_test data/dataloader_test.cpp)
+tensora_add_test(data_mnist_test data/mnist_test.cpp)

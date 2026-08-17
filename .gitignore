@@ -2,7 +2,9 @@ build*/
 .cache/
 compile_commands.json
 .DS_Store
-data/
+/data/
+*-ubyte
+*-ubyte.gz
 *.o
 *.a
 *.dylib

@@ -49,4 +49,9 @@ target_sources(tensora PRIVATE
     optim/adam.cpp
     optim/scheduler.cpp
     optim/clip.cpp
+
+    # F08 Data
+    data/dataset.cpp
+    data/dataloader.cpp
+    data/mnist.cpp
 )
