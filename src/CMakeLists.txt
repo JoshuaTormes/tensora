@@ -39,6 +39,11 @@ target_sources(tensora PRIVATE
     nn/linear.cpp
     nn/activation.cpp
     nn/sequential.cpp
+    nn/layer_norm.cpp
+    nn/embedding.cpp
+    nn/dropout.cpp
+    nn/attention.cpp
+    nn/transformer.cpp
 
     # F07 Losses and optimisers
     loss/reduction.cpp

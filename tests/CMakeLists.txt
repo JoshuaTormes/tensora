@@ -37,3 +37,9 @@ tensora_add_test(optim_optim_test optim/optim_test.cpp)
 # F08 Data
 tensora_add_test(data_dataloader_test data/dataloader_test.cpp)
 tensora_add_test(data_mnist_test data/mnist_test.cpp)
+
+# F09 Transformer layers
+tensora_add_test(nn_layer_norm_test nn/layer_norm_test.cpp)
+tensora_add_test(nn_embedding_test nn/embedding_test.cpp)
+tensora_add_test(nn_attention_test nn/attention_test.cpp)
+tensora_add_test(nn_transformer_test nn/transformer_test.cpp)

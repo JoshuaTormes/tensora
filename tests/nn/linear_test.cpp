@@ -4,11 +4,7 @@
 
 #include "tensora/nn/linear.hpp"
 #include "tensora/ops/arith.hpp"
-#include "tensora/ops/matmul.hpp"
 #include "tensora/ops/reduce.hpp"
-
-#include <algorithm>
-#include <cmath>
 
 using namespace tensora;
 using namespace tensora::nn;
@@ -66,30 +62,9 @@ TENSORA_TEST(gradcheck_linear_through_the_module_itself) {
     Linear       layer(4, 3, generator());
     const Tensor input = uniform(Shape{2, 4}, -1, 1, generator());
 
-    const auto loss = [&layer, &input] {
-        return ops::sum(layer.forward(Variable(input))).value().flat(0);
-    };
+    const Scalar error = test::gradcheck_parameters(layer.parameters(), [&layer, &input] {
+        return ops::sum(layer.forward(Variable(input)));
+    });
 
-    autograd::tape().clear();
-    ops::sum(layer.forward(Variable(input))).backward();
-
-    Scalar worst = 0;
-    for (Parameter* parameter : layer.parameters()) {
-        const Tensor analytic = parameter->grad().clone();
-        for (Index i = 0; i < parameter->value().size(); ++i) {
-            const Scalar original = parameter->value().flat(i);
-
-            const autograd::NoGradGuard guard;
-            parameter->value().flat(i) = original + test::gradcheck_step;
-            const Scalar plus          = loss();
-            parameter->value().flat(i) = original - test::gradcheck_step;
-            const Scalar minus         = loss();
-            parameter->value().flat(i) = original;
-
-            const Scalar numeric = (plus - minus) / (2 * test::gradcheck_step);
-            worst = std::max(worst, std::abs(analytic.flat(i) - numeric) /
-                                        std::max({std::abs(numeric), Scalar{1}}));
-        }
-    }
-    TT_CHECK_NEAR(worst, 0, test::gradcheck_tolerance);
+    TT_CHECK_NEAR(error, 0, test::gradcheck_tolerance);
 }
