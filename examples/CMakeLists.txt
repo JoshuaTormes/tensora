@@ -7,3 +7,5 @@ function(tensora_add_example name)
     target_link_libraries(${name} PRIVATE tensora::tensora)
     tensora_set_warnings(${name})
 endfunction()
+
+tensora_add_example(xor xor/main.cpp)

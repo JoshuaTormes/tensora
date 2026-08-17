@@ -33,4 +33,10 @@ target_sources(tensora PRIVATE
     ops/shape.cpp
     ops/activation.cpp
     ops/indexing.cpp
+
+    # F06 Modules
+    nn/module.cpp
+    nn/linear.cpp
+    nn/activation.cpp
+    nn/sequential.cpp
 )

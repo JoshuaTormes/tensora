@@ -25,3 +25,7 @@ tensora_add_test(autograd_tape_test autograd/tape_test.cpp)
 # F05 Ops
 tensora_add_test(ops_forward_test ops/forward_test.cpp)
 tensora_add_test(ops_gradcheck_test ops/gradcheck_test.cpp)
+
+# F06 Modules
+tensora_add_test(nn_module_test nn/module_test.cpp)
+tensora_add_test(nn_linear_test nn/linear_test.cpp)

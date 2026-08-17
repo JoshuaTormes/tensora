@@ -8,41 +8,27 @@ namespace {
 
 using backend::Transpose;
 
-Index batch_count(const Shape& shape) {
-    Index count = 1;
+Dims batch_dims(const Shape& shape) {
+    Dims batch;
     for (std::size_t axis = 0; axis + 2 < shape.rank(); ++axis) {
-        count *= shape[axis];
+        batch.push_back(shape[axis]);
     }
-    return count;
+    return batch;
 }
 
+// Rebuilds a shape from a batch prefix and a trailing matrix extent.
 Shape with_matrix(const Shape& batch_source, Index rows, Index columns) {
-    Shape shape;
-    for (std::size_t axis = 0; axis + 2 < batch_source.rank(); ++axis) {
-        shape.push_back(batch_source[axis]);
-    }
+    Shape shape = batch_dims(batch_source);
     shape.push_back(rows);
     shape.push_back(columns);
     return shape;
 }
 
-void check_operands(const Shape& a, const Shape& b) {
-    if (a.rank() < 2 || b.rank() < 2) {
-        throw ShapeError("matmul needs rank >= 2, got " + a.to_string() + " and " + b.to_string());
-    }
-    if (a.rank() != b.rank()) {
-        throw ShapeError("matmul batch ranks differ: " + a.to_string() + " and " + b.to_string());
-    }
-    for (std::size_t axis = 0; axis + 2 < a.rank(); ++axis) {
-        if (a[axis] != b[axis]) {
-            throw ShapeError("matmul batch dimensions differ: " + a.to_string() + " and " +
-                             b.to_string());
-        }
-    }
-    if (a[a.rank() - 1] != b[b.rank() - 2]) {
-        throw ShapeError("matmul inner dimensions differ: " + a.to_string() + " and " +
-                         b.to_string());
-    }
+Shape matrix_shape(const Dims& batch, Index rows, Index columns) {
+    Shape shape = batch;
+    shape.push_back(rows);
+    shape.push_back(columns);
+    return shape;
 }
 
 // One gemm per batch slice. Every gradient path below routes through here, so
@@ -53,8 +39,8 @@ Tensor batched_gemm(const Tensor& a, Transpose transpose_a, const Tensor& b, Tra
     const Tensor rhs = b.contiguous();
     Tensor       out(out_shape);
 
-    const Index lda   = transpose_a == Transpose::No ? k : m;
-    const Index ldb   = transpose_b == Transpose::No ? n : k;
+    const Index lda    = transpose_a == Transpose::No ? k : m;
+    const Index ldb    = transpose_b == Transpose::No ? n : k;
     const Index a_step = m * k;
     const Index b_step = k * n;
     const Index c_step = m * n;
@@ -70,29 +56,44 @@ Tensor batched_gemm(const Tensor& a, Transpose transpose_a, const Tensor& b, Tra
 } // namespace
 
 Variable matmul(const Variable& a, const Variable& b) {
-    check_operands(a.shape(), b.shape());
-
     const Shape& a_shape = a.shape();
     const Shape& b_shape = b.shape();
-    const Index  m       = a_shape[a_shape.rank() - 2];
-    const Index  k       = a_shape[a_shape.rank() - 1];
-    const Index  n       = b_shape[b_shape.rank() - 1];
-    const Index  batches = batch_count(a_shape);
 
-    Tensor value = batched_gemm(a.value(), Transpose::No, b.value(), Transpose::No, batches, m, n, k,
-                                with_matrix(a_shape, m, n));
+    if (a_shape.rank() < 2 || b_shape.rank() < 2) {
+        throw ShapeError("matmul needs rank >= 2, got " + a_shape.to_string() + " and " +
+                         b_shape.to_string());
+    }
+    if (a_shape[a_shape.rank() - 1] != b_shape[b_shape.rank() - 2]) {
+        throw ShapeError("matmul inner dimensions differ: " + a_shape.to_string() + " and " +
+                         b_shape.to_string());
+    }
+
+    const Index m = a_shape[a_shape.rank() - 2];
+    const Index k = a_shape[a_shape.rank() - 1];
+    const Index n = b_shape[b_shape.rank() - 1];
+
+    // Batch dimensions broadcast, so one weight matrix serves a whole batch of
+    // sequences without being materialised per element.
+    const Dims  batch   = broadcast_shapes(batch_dims(a_shape), batch_dims(b_shape));
+    const Shape a_full  = matrix_shape(batch, m, k);
+    const Shape b_full  = matrix_shape(batch, k, n);
+    const Index batches = numel(batch);
+
+    Tensor value = batched_gemm(a.value().broadcast_to(a_full), Transpose::No,
+                                b.value().broadcast_to(b_full), Transpose::No, batches, m, n, k,
+                                matrix_shape(batch, m, n));
 
     return make_binary(
         a, b, std::move(value),
         // dA = dC * B^T
-        [batches, m, n, k](const Tensor& g, const Tensor& lhs, const Tensor& rhs) {
-            return batched_gemm(g, Transpose::No, rhs, Transpose::Yes, batches, m, k, n,
-                                lhs.shape());
+        [b_full, batches, m, n, k](const Tensor& g, const Tensor&, const Tensor& rhs) {
+            return batched_gemm(g, Transpose::No, rhs.broadcast_to(b_full), Transpose::Yes, batches,
+                                m, k, n, with_matrix(b_full, m, k));
         },
         // dB = A^T * dC
-        [batches, m, n, k](const Tensor& g, const Tensor& lhs, const Tensor& rhs) {
-            return batched_gemm(lhs, Transpose::Yes, g, Transpose::No, batches, k, n, m,
-                                rhs.shape());
+        [a_full, batches, m, n, k](const Tensor& g, const Tensor& lhs, const Tensor&) {
+            return batched_gemm(lhs.broadcast_to(a_full), Transpose::Yes, g, Transpose::No, batches,
+                                k, n, m, with_matrix(a_full, k, n));
         });
 }
 

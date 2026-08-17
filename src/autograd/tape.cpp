@@ -67,6 +67,13 @@ void Tape::accumulate(NodeId id, const Tensor& gradient) {
     add_into(gradients_[slot], gradient);
 }
 
+void Tape::reset_gradient(NodeId id) {
+    const auto slot = static_cast<std::size_t>(id);
+    if (id != no_node && slot < node_count_) {
+        gradient_valid_[slot] = false;
+    }
+}
+
 bool Tape::has_gradient(NodeId id) const {
     const auto slot = static_cast<std::size_t>(id);
     return id != no_node && slot < node_count_ && gradient_valid_[slot];
@@ -119,6 +126,7 @@ void Tape::clear() {
         gradient_valid_[slot] = false;
     }
     node_count_ = 0;
+    ++generation_;
 }
 
 Tape& tape() {

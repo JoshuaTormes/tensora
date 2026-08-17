@@ -102,6 +102,22 @@ TENSORA_TEST(matmul_batches_over_leading_dimensions) {
     expect_values(tt_ctx, c.value(), {3, 7});
 }
 
+TENSORA_TEST(matmul_broadcasts_a_single_matrix_over_a_batch) {
+    autograd::tape().clear();
+
+    const Variable x = param(Shape({2, 1, 2}), {1, 2, 3, 4});
+    const Variable w = param(Shape{2, 1}, {1, 1});
+
+    const Variable y = matmul(x, w);
+    TT_CHECK(y.shape() == Shape({2, 1, 1}));
+    expect_values(tt_ctx, y.value(), {3, 7});
+
+    sum(y).backward();
+    // The shared weight collects the gradient of every batch element.
+    TT_CHECK(w.grad().shape() == Shape({2, 1}));
+    expect_values(tt_ctx, w.grad(), {4, 6});
+}
+
 TENSORA_TEST(matmul_rejects_mismatched_inner_dimensions) {
     autograd::tape().clear();
     const Variable a = param(Shape{2, 3}, {1, 2, 3, 4, 5, 6});

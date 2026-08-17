@@ -89,6 +89,11 @@ TENSORA_TEST(gradcheck_matmul_batched) {
                  spread(Shape({2, 4, 3}), 1, 2));
 }
 
+TENSORA_TEST(gradcheck_matmul_with_broadcast_weight) {
+    TT_GRADCHECK([](Inputs v) { return matmul(v[0], v[1]); }, spread(Shape({2, 3, 4}), 1, 2),
+                 spread(Shape{4, 2}, 1, 2));
+}
+
 TENSORA_TEST(gradcheck_shape_ops) {
     TT_GRADCHECK([](Inputs v) { return reshape(v[0], Shape{4, 3}); }, spread(Shape{3, 4}, 1, 2));
     TT_GRADCHECK([](Inputs v) { return transpose(v[0], 0, 1); }, spread(Shape{3, 4}, 1, 2));

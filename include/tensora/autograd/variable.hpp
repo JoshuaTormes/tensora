@@ -34,3 +34,11 @@ private:
 };
 
 } // namespace tensora::autograd
+
+namespace tensora {
+
+// Promoted to the library namespace: Variable is the type users hold, and
+// making them spell the subsystem it lives in buys nothing.
+using autograd::Variable;
+
+} // namespace tensora

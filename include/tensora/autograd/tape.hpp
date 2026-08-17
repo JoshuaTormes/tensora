@@ -103,6 +103,7 @@ public:
     NodeId record(const Shape& output_shape, BackwardFn backward);
 
     void accumulate(NodeId id, const Tensor& gradient);
+    void reset_gradient(NodeId id);
 
     const Tensor& gradient(NodeId id) const;
     bool          has_gradient(NodeId id) const;
@@ -117,6 +118,11 @@ public:
     void clear();
 
     std::size_t size() const { return node_count_; }
+
+    // Bumped by clear(). Parameters compare against it to notice that their node
+    // ids belong to a discarded graph and re-attach themselves.
+    std::size_t generation() const { return generation_; }
+
     bool        recording() const { return recording_; }
     void        set_recording(bool value) { recording_ = value; }
 
@@ -134,6 +140,7 @@ private:
     std::vector<Tensor> gradients_;
     std::vector<bool>   gradient_valid_;
     std::size_t         node_count_       = 0;
+    std::size_t         generation_       = 1;
     std::size_t         allocation_count_ = 0;
     bool                recording_        = true;
 };
