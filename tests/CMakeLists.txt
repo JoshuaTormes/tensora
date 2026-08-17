@@ -15,3 +15,9 @@ tensora_add_test(tensor_tensor_test tensor/tensor_test.cpp)
 tensora_add_test(tensor_view_test tensor/view_test.cpp)
 tensora_add_test(tensor_random_test tensor/random_test.cpp)
 tensora_add_test(tensor_init_test tensor/init_test.cpp)
+
+# F03 Backend
+tensora_add_test(backend_reference_test backend/reference_test.cpp)
+
+# F04 Autograd
+tensora_add_test(autograd_tape_test autograd/tape_test.cpp)

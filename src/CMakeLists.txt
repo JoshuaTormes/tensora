@@ -15,4 +15,12 @@ target_sources(tensora PRIVATE
     tensor/random.cpp
     tensor/init.cpp
     tensor/print.cpp
+
+    # F03 Backend
+    backend/backend.cpp
+    backend/reference.cpp
+
+    # F04 Autograd
+    autograd/tape.cpp
+    autograd/variable.cpp
 )
