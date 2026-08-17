@@ -87,8 +87,23 @@ void Tape::backward(NodeId root) {
     if (root_slot >= node_count_) {
         throw Error("backward called on a node outside the tape");
     }
+    backward(root, ones(nodes_[root_slot].output_shape));
+}
 
-    accumulate(root, ones(nodes_[root_slot].output_shape));
+void Tape::backward(NodeId root, const Tensor& seed) {
+    if (root == no_node) {
+        throw Error("backward called on a value that does not require grad");
+    }
+    const auto root_slot = static_cast<std::size_t>(root);
+    if (root_slot >= node_count_) {
+        throw Error("backward called on a node outside the tape");
+    }
+    if (seed.shape() != nodes_[root_slot].output_shape) {
+        throw ShapeError("backward seed " + seed.shape().to_string() + " does not match output " +
+                         nodes_[root_slot].output_shape.to_string());
+    }
+
+    accumulate(root, seed);
 
     for (std::size_t slot = root_slot + 1; slot-- > 0;) {
         if (!gradient_valid_[slot] || !nodes_[slot].backward) {

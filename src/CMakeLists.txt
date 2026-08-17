@@ -23,4 +23,14 @@ target_sources(tensora PRIVATE
     # F04 Autograd
     autograd/tape.cpp
     autograd/variable.cpp
+
+    # F05 Ops
+    ops/common.cpp
+    ops/arith.cpp
+    ops/elementwise.cpp
+    ops/reduce.cpp
+    ops/matmul.cpp
+    ops/shape.cpp
+    ops/activation.cpp
+    ops/indexing.cpp
 )

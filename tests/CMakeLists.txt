@@ -21,3 +21,7 @@ tensora_add_test(backend_reference_test backend/reference_test.cpp)
 
 # F04 Autograd
 tensora_add_test(autograd_tape_test autograd/tape_test.cpp)
+
+# F05 Ops
+tensora_add_test(ops_forward_test ops/forward_test.cpp)
+tensora_add_test(ops_gradcheck_test ops/gradcheck_test.cpp)

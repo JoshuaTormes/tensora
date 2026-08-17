@@ -20,7 +20,7 @@ class Tape;
 // Backward closures capture a handful of Tensors, each ~144 bytes of metadata.
 // Sizing the inline buffer for that is what keeps node recording allocation-free
 // (spec R4.6); anything larger is a compile error rather than a silent malloc.
-inline constexpr std::size_t backward_buffer_size = 384;
+inline constexpr std::size_t backward_buffer_size = 512;
 
 struct BackwardVTable {
     void (*invoke)(const void* self, const Tensor& grad_output, Tape& tape);
@@ -108,6 +108,9 @@ public:
     bool          has_gradient(NodeId id) const;
 
     void backward(NodeId root);
+    // Seeded form: the reverse sweep computes v^T J, and the seed is v. Used by
+    // gradient checking to test a random projection in a single backward pass.
+    void backward(NodeId root, const Tensor& seed);
 
     // Resets the node count but keeps arena and gradient buffers alive, so a
     // steady-state training loop stops allocating after the first iteration.
