@@ -106,6 +106,7 @@ public:
     void reset_gradient(NodeId id);
 
     const Tensor& gradient(NodeId id) const;
+    Tensor&       gradient(NodeId id);
     bool          has_gradient(NodeId id) const;
 
     void backward(NodeId root);

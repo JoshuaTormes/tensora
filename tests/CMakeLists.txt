@@ -29,3 +29,7 @@ tensora_add_test(ops_gradcheck_test ops/gradcheck_test.cpp)
 # F06 Modules
 tensora_add_test(nn_module_test nn/module_test.cpp)
 tensora_add_test(nn_linear_test nn/linear_test.cpp)
+
+# F07 Losses and optimisers
+tensora_add_test(loss_cross_entropy_test loss/cross_entropy_test.cpp)
+tensora_add_test(optim_optim_test optim/optim_test.cpp)

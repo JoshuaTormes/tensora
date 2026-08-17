@@ -29,6 +29,7 @@ public:
 
     bool          has_grad() const;
     const Tensor& grad() const;
+    Tensor&       grad();
     void          zero_grad();
 
 private:

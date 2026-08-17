@@ -1,5 +1,7 @@
 #include "tensora/nn/module.hpp"
 
+#include <utility>
+
 namespace tensora::nn {
 
 void Parameter::attach() const {
@@ -24,6 +26,10 @@ const Tensor& Parameter::grad() const {
         throw Error("parameter has no gradient in the current tape generation");
     }
     return tape().gradient(node_);
+}
+
+Tensor& Parameter::grad() {
+    return const_cast<Tensor&>(std::as_const(*this).grad());
 }
 
 void Parameter::zero_grad() {

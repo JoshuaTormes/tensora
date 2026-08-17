@@ -3,6 +3,8 @@
 #include "tensora/core/diagnostics.hpp"
 #include "tensora/tensor/factory.hpp"
 
+#include <utility>
+
 namespace tensora::autograd {
 
 namespace {
@@ -77,6 +79,10 @@ void Tape::reset_gradient(NodeId id) {
 bool Tape::has_gradient(NodeId id) const {
     const auto slot = static_cast<std::size_t>(id);
     return id != no_node && slot < node_count_ && gradient_valid_[slot];
+}
+
+Tensor& Tape::gradient(NodeId id) {
+    return const_cast<Tensor&>(std::as_const(*this).gradient(id));
 }
 
 const Tensor& Tape::gradient(NodeId id) const {

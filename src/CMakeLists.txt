@@ -39,4 +39,14 @@ target_sources(tensora PRIVATE
     nn/linear.cpp
     nn/activation.cpp
     nn/sequential.cpp
+
+    # F07 Losses and optimisers
+    loss/reduction.cpp
+    loss/mse.cpp
+    loss/cross_entropy.cpp
+    optim/optimizer.cpp
+    optim/sgd.cpp
+    optim/adam.cpp
+    optim/scheduler.cpp
+    optim/clip.cpp
 )
