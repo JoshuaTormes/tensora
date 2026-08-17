@@ -1,5 +1,6 @@
 #pragma once
 
+#include "tensora/core/diagnostics.hpp"
 #include "tensora/core/scalar.hpp"
 
 #include <array>
