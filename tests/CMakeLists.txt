@@ -52,3 +52,6 @@ tensora_add_test(e2e_transformer_overfit_test e2e/transformer_overfit_test.cpp)
 tensora_add_test(backend_thread_pool_test backend/thread_pool_test.cpp)
 tensora_add_test(backend_blocked_test backend/blocked_test.cpp)
 tensora_add_test(backend_accelerate_test backend/accelerate_test.cpp)
+
+# F12 Serialisation
+tensora_add_test(serialize_state_dict_test serialize/state_dict_test.cpp)

@@ -61,6 +61,9 @@ target_sources(tensora PRIVATE
     optim/scheduler.cpp
     optim/clip.cpp
 
+    # F12 Serialisation
+    serialize/state_dict.cpp
+
     # F08 Data
     data/dataset.cpp
     data/dataloader.cpp
