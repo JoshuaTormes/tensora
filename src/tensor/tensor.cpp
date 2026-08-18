@@ -4,6 +4,7 @@
 #include "tensora/core/diagnostics.hpp"
 
 #include <algorithm>
+#include <array>
 #include <utility>
 
 namespace tensora {
@@ -142,8 +143,36 @@ Tensor Tensor::clone() const {
     Tensor      result(shape_);
     const Index count = size();
     Scalar*     out   = result.data();
-    for (Index i = 0; i < count; ++i) {
-        out[i] = flat(i);
+    if (contiguous_) {
+        std::copy_n(data(), to_count(count), out);
+        return result;
+    }
+
+    // A permuted view usually keeps its innermost axes packed, so the copy moves
+    // whole runs and the odometer only walks the axes that actually jump. Doing
+    // this per element made materialising attention tensors the single most
+    // expensive step of a Transformer pass.
+    const Scalar* base = storage_->data();
+
+    Index       run   = 1;
+    std::size_t outer = shape_.rank();
+    while (outer > 0 && strides_[outer - 1] == run) {
+        run *= shape_[outer - 1];
+        --outer;
+    }
+
+    std::array<Index, max_rank> coords{};
+    Index                       position = offset_;
+    for (Index written = 0; written < count; written += run) {
+        std::copy_n(base + position, to_count(run), out + written);
+        for (std::size_t axis = outer; axis-- > 0;) {
+            if (++coords[axis] < shape_[axis]) {
+                position += strides_[axis];
+                break;
+            }
+            coords[axis] = 0;
+            position -= strides_[axis] * (shape_[axis] - 1);
+        }
     }
     return result;
 }

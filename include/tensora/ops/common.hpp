@@ -22,26 +22,37 @@ Tensor reduce_to_shape(const Tensor& gradient, const Shape& target);
 
 Dims all_axes(std::size_t rank);
 
+// Packing a strided view up front keeps the loops dense: flat() decodes strides
+// per element, which after a permute costs more than the arithmetic it feeds.
 template <typename Fn>
 Tensor map(const Tensor& source, Fn fn) {
-    Tensor      out(source.shape());
-    const Index count = out.size();
+    const Tensor dense = source.contiguous();
+
+    Tensor        out(source.shape());
+    const Index   count  = out.size();
+    Scalar*       target = out.data();
+    const Scalar* values = dense.data();
     for (Index i = 0; i < count; ++i) {
-        out.data()[i] = fn(source.flat(i));
+        target[i] = fn(values[i]);
     }
     return out;
 }
 
+// Broadcast operands arrive as stride-0 views. Materialising them costs one
+// packed copy; reading them through the stride decoder costs one per element.
 template <typename Fn>
 Tensor zip(const Tensor& a, const Tensor& b, Fn fn) {
     const Shape  shape = broadcast_shapes(a.shape(), b.shape());
-    const Tensor lhs   = a.broadcast_to(shape);
-    const Tensor rhs   = b.broadcast_to(shape);
+    const Tensor lhs   = a.broadcast_to(shape).contiguous();
+    const Tensor rhs   = b.broadcast_to(shape).contiguous();
 
-    Tensor      out(shape);
-    const Index count = out.size();
+    Tensor        out(shape);
+    const Index   count  = out.size();
+    Scalar*       target = out.data();
+    const Scalar* left   = lhs.data();
+    const Scalar* right  = rhs.data();
     for (Index i = 0; i < count; ++i) {
-        out.data()[i] = fn(lhs.flat(i), rhs.flat(i));
+        target[i] = fn(left[i], right[i]);
     }
     return out;
 }

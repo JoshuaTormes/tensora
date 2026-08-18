@@ -26,7 +26,10 @@ Dims all_axes(std::size_t rank) {
 }
 
 Tensor sum_over(const Tensor& source, const Dims& axes, bool keepdim) {
-    const Shape& shape = source.shape();
+    // One dense pass beats decoding strides per element; clone() already walks a
+    // strided view efficiently.
+    const Tensor dense = source.contiguous();
+    const Shape& shape = dense.shape();
 
     Shape kept;
     for (std::size_t axis = 0; axis < shape.rank(); ++axis) {
@@ -34,22 +37,38 @@ Tensor sum_over(const Tensor& source, const Dims& axes, bool keepdim) {
     }
 
     Tensor      out(kept);
-    const Index count       = source.size();
+    const Index count       = dense.size();
     const auto  rank        = shape.rank();
     const auto  out_strides = contiguous_strides(kept);
 
+    // Trailing axes that survive the reduction map one-to-one onto contiguous
+    // output, so they are added as a straight run; only the axes that actually
+    // collapse need the odometer, which replaces a divide per axis per element.
+    Index       run   = 1;
+    std::size_t outer = rank;
+    while (outer > 0 && kept[outer - 1] == shape[outer - 1] && out_strides[outer - 1] == run) {
+        run *= shape[outer - 1];
+        --outer;
+    }
+
+    const Scalar*               values = dense.data();
+    Scalar*                     target = out.data();
     std::array<Index, max_rank> coords{};
-    for (Index i = 0; i < count; ++i) {
-        Index remaining = i;
-        for (std::size_t axis = rank; axis-- > 0;) {
-            coords[axis] = remaining % shape[axis];
-            remaining /= shape[axis];
+    Index                       position = 0;
+    for (Index written = 0; written < count; written += run) {
+        for (Index j = 0; j < run; ++j) {
+            target[position + j] += values[written + j];
         }
-        Index position = 0;
-        for (std::size_t axis = 0; axis < rank; ++axis) {
-            position += (kept[axis] == 1 ? 0 : coords[axis]) * out_strides[axis];
+
+        for (std::size_t axis = outer; axis-- > 0;) {
+            const Index stride = kept[axis] == 1 ? 0 : out_strides[axis];
+            if (++coords[axis] < shape[axis]) {
+                position += stride;
+                break;
+            }
+            coords[axis] = 0;
+            position -= stride * (shape[axis] - 1);
         }
-        out.data()[position] += source.flat(i);
     }
 
     if (keepdim) {
