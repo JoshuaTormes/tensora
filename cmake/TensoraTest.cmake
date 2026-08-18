@@ -25,4 +25,14 @@ function(tensora_add_test name)
     tensora_set_warnings(${name})
 
     add_test(NAME ${name} COMMAND ${name})
+
+    # The default run exercises the optimised kernels; the replay pins them to the
+    # reference implementation, so any disagreement fails instead of drifting.
+    add_test(NAME ${name}_reference COMMAND ${name})
+    set_tests_properties(${name}_reference PROPERTIES ENVIRONMENT "TENSORA_BACKEND=reference")
+
+    if(TENSORA_USE_ACCELERATE)
+        add_test(NAME ${name}_blocked COMMAND ${name})
+        set_tests_properties(${name}_blocked PROPERTIES ENVIRONMENT "TENSORA_BACKEND=blocked")
+    endif()
 endfunction()

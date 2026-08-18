@@ -47,3 +47,8 @@ tensora_add_test(nn_transformer_test nn/transformer_test.cpp)
 # F10 Mini-Transformer
 tensora_add_test(data_text_test data/text_test.cpp)
 tensora_add_test(e2e_transformer_overfit_test e2e/transformer_overfit_test.cpp)
+
+# F11 Performance
+tensora_add_test(backend_thread_pool_test backend/thread_pool_test.cpp)
+tensora_add_test(backend_blocked_test backend/blocked_test.cpp)
+tensora_add_test(backend_accelerate_test backend/accelerate_test.cpp)

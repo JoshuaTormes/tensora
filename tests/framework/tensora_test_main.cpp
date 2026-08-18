@@ -4,10 +4,55 @@
 
 #include "tensora_test.hpp"
 
+#include "tensora/backend/accelerate.hpp"
+#include "tensora/backend/blocked.hpp"
+#include "tensora/backend/reference.hpp"
+
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <memory>
+
+namespace {
+
+// TENSORA_BACKEND lets CTest replay the whole suite under every backend, which
+// is how the fast kernels stay pinned to the reference implementation. Unset
+// means the library default.
+bool select_backend() {
+    const char* choice = std::getenv("TENSORA_BACKEND");
+    if (choice == nullptr) {
+        return true;
+    }
+    if (std::strcmp(choice, "reference") == 0) {
+        tensora::backend::set(std::make_unique<tensora::backend::ReferenceBackend>());
+        return true;
+    }
+    if (std::strcmp(choice, "blocked") == 0) {
+        tensora::backend::set(std::make_unique<tensora::backend::BlockedBackend>());
+        return true;
+    }
+    if (std::strcmp(choice, "blocked1") == 0) {
+        tensora::backend::set(std::make_unique<tensora::backend::BlockedBackend>(1));
+        return true;
+    }
+#if TENSORA_HAS_ACCELERATE
+    if (std::strcmp(choice, "accelerate") == 0) {
+        tensora::backend::set(std::make_unique<tensora::backend::AccelerateBackend>());
+        return true;
+    }
+#endif
+    std::printf("unknown TENSORA_BACKEND '%s'\n", choice);
+    return false;
+}
+
+} // namespace
 
 int main() {
     using namespace tensora::test;
+
+    if (!select_backend()) {
+        return 2;
+    }
 
     const auto& cases  = registry().cases();
     int         failed = 0;

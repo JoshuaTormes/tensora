@@ -20,6 +20,11 @@ target_sources(tensora PRIVATE
     backend/backend.cpp
     backend/reference.cpp
 
+    # F11 Performance backends
+    backend/thread_pool.cpp
+    backend/blocked.cpp
+    backend/accelerate.cpp
+
     # F04 Autograd
     autograd/tape.cpp
     autograd/variable.cpp

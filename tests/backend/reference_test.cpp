@@ -3,6 +3,8 @@
 #include "tensora/backend/reference.hpp"
 #include "tensora/core/diagnostics.hpp"
 
+#include <memory>
+#include <string>
 #include <vector>
 
 using namespace tensora;
@@ -97,7 +99,12 @@ TENSORA_TEST(axpy_and_scal) {
     TT_CHECK_NEAR(x[1], 1.0, 1e-6);
 }
 
-TENSORA_TEST(default_backend_is_the_reference_one) {
+TENSORA_TEST(the_active_backend_is_replaceable_and_never_null) {
+    const std::string previous = current().name();
+    TT_CHECK(!previous.empty());
+
+    set(std::make_unique<ReferenceBackend>());
     TT_CHECK_EQ(std::string(current().name()), std::string("reference"));
+
     TT_REQUIRE_THROWS(set(nullptr), Error);
 }
