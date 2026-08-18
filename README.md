@@ -1,6 +1,6 @@
 # tensora
 
-A neural network library written from scratch in modern C++20: reverse-mode automatic
+A neural network library written from scratch in modern C++23: reverse-mode automatic
 differentiation, an n-dimensional tensor with views and broadcasting, a pluggable BLAS-shaped
 backend with a hand-written blocked GEMM, and enough layers to train an MLP or a decoder-only
 Transformer. No third-party dependency — the library links against libc++ and libSystem only.
@@ -56,13 +56,95 @@ backend::set(std::make_unique<backend::BlockedBackend>());
 **Modules** own their parameters and sub-modules by name, so `named_parameters()` yields
 `"blocks.0.attention.query.weight"` and a checkpoint is just that map on disk.
 
-## Build
+## Quickstart
+
+Requirements: a C++23 compiler (Apple Clang 15+, Clang 16+, GCC 13+) and CMake 3.20+. Nothing else
+— there is no dependency to fetch.
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo
 cmake --build build -j
 ctest --test-dir build --output-on-failure
 ```
+
+That is the whole setup. The third command should end with `100% tests passed, 0 tests failed out
+of 56`. To see the library actually learn something, run the smallest example — it needs no data:
+
+```bash
+./build/examples/xor
+# converged at step 87 with loss 9.802e-04
+# final loss 9.802e-04 (tape nodes 12, allocations 24)
+```
+
+In-source builds are rejected on purpose; always build into a separate directory.
+
+## Running the tests
+
+`ctest` is the entry point. Each suite is also a standalone binary you can run directly.
+
+```bash
+ctest --test-dir build --output-on-failure   # everything
+ctest --test-dir build -R attention          # only suites matching a regex
+ctest --test-dir build -N                    # list without running
+./build/tests/nn_attention_test              # one suite, verbose by default
+```
+
+Every suite is registered once per backend built, so `nn_attention_test` and
+`nn_attention_test_reference` are the same tests pinned to different kernels — that is how the fast
+GEMM stays honest.
+
+To run the gradchecks at their strict tolerance, configure a second directory in double precision:
+
+```bash
+cmake -S . -B build-double -DCMAKE_BUILD_TYPE=RelWithDebInfo -DTENSORA_USE_DOUBLE=ON
+cmake --build build-double -j && ctest --test-dir build-double
+```
+
+Sanitizers need nothing but a flag:
+
+```bash
+cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+      -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"
+cmake --build build-asan -j && ctest --test-dir build-asan
+```
+
+## Running the examples
+
+| Example | Data | Command |
+| ------- | ---- | ------- |
+| `xor` | none | `./build/examples/xor` |
+| `mnist_mlp` | `examples/mnist_mlp/download.sh` | `./build/examples/mnist_mlp` |
+| `mini_transformer` | `examples/mini_transformer/download.sh` | `./build/examples/mini_transformer` |
+
+The download scripts fetch into `~/.cache/tensora/` — outside the repository — and are idempotent.
+Both programs also accept the data path as their first argument, or read `TENSORA_MNIST_DIR` /
+`TENSORA_TEXT_DIR`.
+
+```bash
+./examples/mnist_mlp/download.sh
+./build/examples/mnist_mlp                    # ~30 s/epoch, ends at 97.84%
+
+./examples/mini_transformer/download.sh
+./build/examples/mini_transformer             # 3000 steps, then prints a sample
+```
+
+`mnist_mlp` reports loss, test accuracy and epoch time per epoch; `mini_transformer` prints train
+and validation loss every 100 steps and generates text at the end.
+
+## Benchmarks
+
+Off by default, since they only mean anything in an optimised build:
+
+```bash
+cmake -S . -B build-release -DCMAKE_BUILD_TYPE=RelWithDebInfo -DTENSORA_BUILD_BENCHMARKS=ON
+cmake --build build-release -j
+./build-release/benchmarks/gemm_bench         # GFLOP/s per backend and size
+./build-release/benchmarks/train_step_bench   # forward vs full step, per backend
+```
+
+Add `-DTENSORA_USE_ACCELERATE=ON` to include Accelerate in the comparison.
+
+## Build options
 
 | Option | Default | Effect |
 | ------ | ------- | ------ |
@@ -73,10 +155,19 @@ ctest --test-dir build --output-on-failure
 | `TENSORA_BUILD_EXAMPLES` | `ON` | `xor`, `mnist_mlp`, `mini_transformer` |
 | `TENSORA_WARNINGS_AS_ERRORS` | `OFF` | `-Werror` with the strict warning set |
 
-Tests run against every backend built: `ctest` registers each suite once for the default backend,
-once with `TENSORA_BACKEND=reference`, and once more for `blocked` when Accelerate is enabled.
+## Using it in your own project
 
-## Usage
+There is no install step; add the source tree and link the target.
+
+```cmake
+set(TENSORA_BUILD_TESTS OFF)
+set(TENSORA_BUILD_EXAMPLES OFF)
+add_subdirectory(third_party/tensora)
+
+target_link_libraries(my_app PRIVATE tensora::tensora)
+```
+
+One header exposes the whole surface:
 
 ```cpp
 #include "tensora/tensora.hpp"
@@ -92,7 +183,7 @@ model.emplace<nn::Linear>(256, 10, rng);
 
 optim::Adam optimizer(model.parameters(), {.learning_rate = 1e-3f});
 
-for (const auto& batch : loader) {
+for (const data::Batch& batch : loader) {
     autograd::tape().clear();
 
     const Variable logits = model.forward(Variable(batch.inputs));
@@ -105,6 +196,24 @@ for (const auto& batch : loader) {
 
 serialize::save(model, "model.tnsr");
 ```
+
+## How a training step works
+
+The four lines at the bottom of that loop are the entire engine, in order:
+
+1. `tape().clear()` drops the graph from the previous step. The tape is a Wengert list: nodes are
+   appended in execution order and never revisited until the backward pass.
+2. `model.forward(...)` runs the ops. Each one computes its output *and* appends a node holding a
+   backward closure that captures exactly what its VJP needs — nothing more, so a step allocates
+   almost nothing.
+3. `loss.backward()` seeds the output gradient with 1 and walks the tape in reverse, accumulating
+   into each parameter's `grad()`. Broadcasting is undone in one shared place, so shapes always
+   come back matching.
+4. `optimizer.step()` reads those gradients and updates the parameters in place;
+   `zero_grad()` clears them for the next iteration.
+
+Anything that skips the tape — evaluation, metrics, a manual update — goes inside
+`autograd::NoGradGuard`, which stops recording and makes inference allocation-free.
 
 ## Correctness
 
