@@ -8,3 +8,6 @@ compile_commands.json
 *.o
 *.a
 *.dylib
+
+# Planning notes stay local.
+specs/
