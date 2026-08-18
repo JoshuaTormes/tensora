@@ -14,6 +14,8 @@
 //
 // Checks are non-fatal so one run surfaces as many problems as possible;
 // TT_REQUIRE* abort the current test when continuing would be meaningless.
+// Comparison macros copy their operands rather than bind references to them: a
+// reference into a temporary would dangle before the comparison runs.
 // =============================================================================
 
 #include <cmath>
@@ -94,8 +96,8 @@ bool near(const A& a, const B& b, double tol) {
 
 #define TT_CHECK_EQ(lhs, rhs)                                                                      \
     do {                                                                                           \
-        const auto& tt_a = (lhs);                                                                  \
-        const auto& tt_b = (rhs);                                                                  \
+        const auto  tt_a = (lhs);                                                                  \
+        const auto  tt_b = (rhs);                                                                  \
         if (!(tt_a == tt_b)) {                                                                     \
             ::tensora::test::report_failure(                                                       \
                 tt_ctx, __FILE__, __LINE__,                                                        \
@@ -106,8 +108,8 @@ bool near(const A& a, const B& b, double tol) {
 
 #define TT_CHECK_NEAR(lhs, rhs, tol)                                                               \
     do {                                                                                           \
-        const auto& tt_a = (lhs);                                                                  \
-        const auto& tt_b = (rhs);                                                                  \
+        const auto  tt_a = (lhs);                                                                  \
+        const auto  tt_b = (rhs);                                                                  \
         if (!::tensora::test::near(tt_a, tt_b, (tol))) {                                           \
             ::tensora::test::report_failure(                                                       \
                 tt_ctx, __FILE__, __LINE__,                                                        \

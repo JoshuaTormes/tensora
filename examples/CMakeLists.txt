@@ -11,3 +11,5 @@ endfunction()
 tensora_add_example(xor xor/main.cpp)
 
 tensora_add_example(mnist_mlp mnist_mlp/main.cpp)
+
+tensora_add_example(mini_transformer mini_transformer/main.cpp)

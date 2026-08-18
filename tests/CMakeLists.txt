@@ -43,3 +43,7 @@ tensora_add_test(nn_layer_norm_test nn/layer_norm_test.cpp)
 tensora_add_test(nn_embedding_test nn/embedding_test.cpp)
 tensora_add_test(nn_attention_test nn/attention_test.cpp)
 tensora_add_test(nn_transformer_test nn/transformer_test.cpp)
+
+# F10 Mini-Transformer
+tensora_add_test(data_text_test data/text_test.cpp)
+tensora_add_test(e2e_transformer_overfit_test e2e/transformer_overfit_test.cpp)

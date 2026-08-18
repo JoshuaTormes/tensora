@@ -44,6 +44,7 @@ target_sources(tensora PRIVATE
     nn/dropout.cpp
     nn/attention.cpp
     nn/transformer.cpp
+    nn/language_model.cpp
 
     # F07 Losses and optimisers
     loss/reduction.cpp
@@ -59,4 +60,5 @@ target_sources(tensora PRIVATE
     data/dataset.cpp
     data/dataloader.cpp
     data/mnist.cpp
+    data/text.cpp
 )
