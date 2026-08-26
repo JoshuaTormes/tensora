@@ -41,6 +41,7 @@ target_sources(tensora PRIVATE
 
     # F13 Convolution
     ops/conv.cpp
+    nn/conv2d.cpp
 
     # F06 Modules
     nn/module.cpp
