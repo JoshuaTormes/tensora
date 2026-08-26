@@ -59,3 +59,4 @@ tensora_add_test(serialize_state_dict_test serialize/state_dict_test.cpp)
 # F13 Convolution
 tensora_add_test(ops_conv_test ops/conv_test.cpp)
 tensora_add_test(nn_conv2d_test nn/conv2d_test.cpp)
+tensora_add_test(nn_pooling_test nn/pooling_test.cpp)
