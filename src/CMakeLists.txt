@@ -39,6 +39,9 @@ target_sources(tensora PRIVATE
     ops/activation.cpp
     ops/indexing.cpp
 
+    # F13 Convolution
+    ops/conv.cpp
+
     # F06 Modules
     nn/module.cpp
     nn/linear.cpp
